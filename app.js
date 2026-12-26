@@ -448,7 +448,10 @@ async function loadTrips() {
       if (error) throw error;
       /* Defence in depth: RLS already hides is_visible=false rows, but never render them
          even if a future policy change lets them through. */
-      if (data && data.length) trips = data.filter(t => t.is_visible !== false);
+      /* An empty result (e.g. every trip hidden in the admin portal) is real data:
+         show the "no trips available" state, not the sample trips. Fallback is only
+         for when the backend can't be reached. */
+      trips = (data || []).filter(t => t.is_visible !== false);
     } catch(e) { console.warn("Falling back to curated trips:", e); showToast("Showing sample trips — live data unavailable.", "info"); }
   }
   TRIPS_CACHE = trips;
@@ -458,7 +461,7 @@ async function loadTrips() {
 
 function renderTrips(trips) {
   const grid = document.getElementById("tripsGrid");
-  if (!trips.length) { grid.innerHTML = `<div class="col-12"><div class="trips-empty">No trips listed yet — check back shortly.</div></div>`; return; }
+  if (!trips.length) { grid.innerHTML = `<div class="col-12"><div class="trips-empty">No trips available right now — check back shortly.</div></div>`; return; }
   grid.innerHTML = trips.map((t,i) => {
     const imgs = (t.image_urls && t.image_urls.length) ? t.image_urls : ["https://images.unsplash.com/photo-1539768942893-daf53e448371?q=80&w=1200&auto=format&fit=crop"];
     const dates = fmtTripDateRange(t);
